@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claude × Higgsfield 動画づくり手順書</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* layout idea: 編集ソフトのタイムラインを目次に。上部の再生ヘッドが読み進み位置を示し、各章は「画面の再現 + 一言の説明」の2段組み */
+:root{
+  --bg:#f3f4ef; --card:#ffffff; --ink:#15212b; --sub:#5b6770; --line:#d9dcd3;
+  --rec:#e2452b; --rec-soft:#fde6df; --tl:#1c7480; --tl-soft:#dcefef; --mark:#f2c14e;
+  --scr:#fbfbf8; --scr2:#eceee7;
+  --disp:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;
+  --body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#10181e; --card:#18232b; --ink:#e9edea; --sub:#9aa7ae; --line:#2c3a43;
+  --rec:#ff6a4d; --rec-soft:#3a211c; --tl:#5cc0cb; --tl-soft:#17343a; --mark:#f2c14e;
+  --scr:#1d2a33; --scr2:#25343e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10181e; --card:#18232b; --ink:#e9edea; --sub:#9aa7ae; --line:#2c3a43;
+  --rec:#ff6a4d; --rec-soft:#3a211c; --tl:#5cc0cb; --tl-soft:#17343a; --mark:#f2c14e;
+  --scr:#1d2a33; --scr2:#25343e; color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.85;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--disp);line-height:1.3;text-wrap:balance;margin:0}
+p{margin:0}
+a{color:var(--tl)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+code,.mono{font-family:var(--mono);font-size:.88em}
+
+/* timeline nav */
+.tl{position:sticky;top:0;z-index:50;background:var(--bg);border-bottom:1px solid var(--line)}
+.tl .wrap{position:relative;padding-top:8px;padding-bottom:8px}
+.tl ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(8,1fr);gap:3px;position:relative}
+.tl a{display:block;text-align:center;text-decoration:none;color:var(--sub);font-size:12px;font-weight:700;padding:5px 2px;border-radius:4px;background:var(--scr2);white-space:nowrap;overflow:hidden}
+.tl a.on{background:var(--ink);color:var(--bg)}
+.tl .head{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--rec);left:0;pointer-events:none}
+.tl .head::before{content:"";position:absolute;top:-2px;left:-5px;border:6px solid transparent;border-top-color:var(--rec)}
+
+/* hero */
+.hero{padding:44px 0 28px}
+.eyebrow{font-family:var(--mono);font-size:12px;color:var(--rec);letter-spacing:.08em}
+.hero h1{font-size:clamp(28px,5vw,46px);font-weight:900;margin:10px 0 14px;max-width:22em}
+.hero p.lead{max-width:36em;color:var(--sub);font-size:17px}
+.flow{display:flex;align-items:stretch;gap:0;margin-top:30px;flex-wrap:wrap}
+.node{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 14px 12px;min-width:0}
+.node b{display:block;font-size:17px}
+.node small{color:var(--sub);font-size:13px;line-height:1.5;display:block}
+.node.c{border-top:4px solid var(--rec)} .node.h{border-top:4px solid var(--tl)} .node.u,.node.v{border-top:4px solid var(--ink)}
+.arr{flex:0 0 46px;position:relative;align-self:center;height:20px}
+.arr::before{content:"";position:absolute;left:4px;right:8px;top:9px;height:2px;background:repeating-linear-gradient(90deg,var(--sub) 0 6px,transparent 6px 11px);background-size:22px 2px;animation:dash 0.9s linear infinite}
+.arr::after{content:"";position:absolute;right:2px;top:4px;border:6px solid transparent;border-left-color:var(--sub)}
+.arr i{position:absolute;top:5px;left:0;width:10px;height:10px;border-radius:50%;background:var(--rec);animation:run 1.8s ease-in-out infinite}
+.arr:nth-of-type(4) i{animation-delay:.45s}.arr:nth-of-type(6) i{animation-delay:.9s}.arr:nth-of-type(8) i{animation-delay:1.35s}
+@keyframes dash{to{background-position:22px 0}}
+@keyframes run{0%{transform:translateX(0);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateX(34px);opacity:0}}
+.note{font-size:13px;color:var(--sub);margin-top:14px}
+
+/* sections */
+section{padding:44px 0;scroll-margin-top:52px;border-top:1px solid var(--line)}
+.sh{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+.sh .no{font-family:var(--mono);font-weight:700;font-size:13px;color:var(--bg);background:var(--ink);padding:2px 9px;border-radius:4px}
+.sh h2{font-size:clamp(22px,3.4vw,30px);font-weight:900}
+.sd{color:var(--sub);max-width:40em;margin-bottom:22px}
+h3{font-size:18px;font-weight:700;margin:26px 0 10px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.tip{border-left:4px solid var(--mark);background:var(--card);padding:12px 16px;border-radius:0 8px 8px 0;font-size:15px;margin-top:16px}
+.tip b{font-weight:700}
+
+/* checklist */
+.chk{display:grid;gap:8px}
+.chk label{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer}
+.chk input{width:20px;height:20px;margin-top:5px;accent-color:var(--tl);flex:none}
+.chk small{display:block;color:var(--sub);font-size:13px;line-height:1.6}
+.meter{height:10px;background:var(--scr2);border-radius:6px;overflow:hidden;margin:14px 0 6px}
+.meter i{display:block;height:100%;width:0;background:var(--tl);transition:width .5s}
+.meter-t{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+
+/* copy box */
+.cp{display:flex;gap:8px;align-items:stretch;margin:10px 0}
+.cp pre{flex:1;min-width:0;margin:0;background:var(--scr2);border-radius:8px;padding:10px 12px;font-family:var(--mono);font-size:13px;line-height:1.7;white-space:pre-wrap;word-break:break-word;overflow-x:auto}
+.cp pre.jp{font-family:var(--body);font-size:14.5px}
+.cp button,.btn{flex:none;border:1px solid var(--ink);background:var(--card);border-radius:8px;padding:6px 12px;font-size:13px;font-weight:700}
+.cp button:hover,.btn:hover{background:var(--ink);color:var(--bg)}
+.btn.pri{background:var(--rec);border-color:var(--rec);color:#fff}
+
+/* simulated window */
+.win{container-type:inline-size;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--scr);box-shadow:0 10px 30px -18px rgba(0,0,0,.45)}
+.bar{display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--scr2);font-size:12px;color:var(--sub)}
+.bar u{width:9px;height:9px;border-radius:50%;background:var(--line);display:block}
+.bar span{margin-left:8px;font-family:var(--mono)}
+.bar em{margin-left:auto;font-style:normal;font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 6px}
+.stage{position:relative;aspect-ratio:16/9.4;font-size:clamp(9px,1.72cqw,15px);line-height:1.5;overflow:hidden}
+@container (max-width:520px){.stage{aspect-ratio:4/3.3}}
+.frame{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .35s}
+.frame.on{opacity:1;visibility:visible}
+.app{display:grid;grid-template-columns:23% 1fr;height:100%}
+.sb{background:var(--scr2);padding:1.2em .9em;display:flex;flex-direction:column;gap:.35em}
+.sb .logo{font-size:1.25em;margin-bottom:.7em}
+.it{padding:.45em .7em;border-radius:.5em;color:var(--sub)}
+.it.act,.it.hot{background:var(--card);color:var(--ink);font-weight:700}
+.it.hot{box-shadow:0 0 0 2px var(--rec)}
+.mn{padding:1.4em 1.6em;position:relative;min-width:0}
+.mn.center{display:flex;flex-direction:column;justify-content:center;gap:1.2em}
+.hello{font-size:1.7em;font-weight:700}
+.inp{border:1px solid var(--line);background:var(--card);border-radius:.9em;padding:.9em 1em;color:var(--sub)}
+.mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:1em}
+.mh b{font-size:1.4em}
+.pls{width:2.1em;height:2.1em;border-radius:.5em;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;font-size:1.1em;font-weight:700}
+.row{display:flex;align-items:center;gap:.8em;padding:.7em .9em;border:1px solid var(--line);border-radius:.7em;background:var(--card);margin-bottom:.5em}
+.row .ic{width:1.9em;height:1.9em;border-radius:.45em;background:var(--scr2);flex:none}
+.row .ic.hf{background:var(--tl)}
+.row small{color:var(--sub);margin-left:auto;font-size:.9em}
+.row.new{box-shadow:0 0 0 2px var(--tl)}
+.sbtn{margin-left:auto;border:1px solid var(--ink);border-radius:.5em;padding:.25em .9em;font-weight:700;background:var(--card);font-size:.95em}
+.ok{color:var(--tl);font-weight:700;margin-left:auto}
+.menu{position:absolute;right:1.6em;top:4em;background:var(--card);border:1px solid var(--line);border-radius:.7em;padding:.4em;box-shadow:0 8px 20px -10px rgba(0,0,0,.5);opacity:0;transform:translateY(-6px);transition:.25s;width:16em}
+.menu.open{opacity:1;transform:none}
+.menu span{display:block;padding:.5em .7em;border-radius:.4em}
+.menu span.pick{background:var(--rec-soft);font-weight:700}
+.dim{position:absolute;inset:0;background:rgba(10,16,20,.45);display:grid;place-items:center}
+.dlg{background:var(--card);border-radius:1em;padding:1.5em;width:62%;box-shadow:0 20px 40px -20px #000}
+.dlg h4{margin:0 0 1em;font-size:1.3em}
+.fl{font-size:.85em;color:var(--sub);margin:.7em 0 .25em}
+.fi{border:1px solid var(--line);border-radius:.5em;padding:.55em .7em;min-height:2.5em;font-family:var(--mono);background:var(--scr);word-break:break-all}
+.fi.typing{border-color:var(--rec)}
+.fi .caret{display:inline-block;width:1px;height:1.1em;background:var(--ink);vertical-align:-.2em;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.dbt{display:flex;justify-content:flex-end;gap:.6em;margin-top:1.2em}
+.dbt span{padding:.4em 1.1em;border-radius:.5em;border:1px solid var(--line)}
+.dbt .go{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.auth{position:absolute;inset:0;background:var(--tl-soft);display:grid;place-items:center}
+.auth .dlg{width:54%;text-align:center;border-top:.4em solid var(--tl)}
+.acct{display:inline-flex;gap:.6em;align-items:center;background:var(--scr2);border-radius:2em;padding:.3em .9em .3em .3em;margin:.6em 0 1em}
+.acct i{width:1.7em;height:1.7em;border-radius:50%;background:var(--tl)}
+.perm{text-align:left;font-size:.92em;color:var(--sub);margin:0 0 1em;padding-left:1.2em}
+.allow{display:inline-block;background:var(--tl);color:#fff;font-weight:700;border-radius:.5em;padding:.5em 1.6em}
+.pop{position:absolute;left:1.6em;bottom:5.2em;background:var(--card);border:1px solid var(--line);border-radius:.7em;padding:.7em .9em;width:17em;box-shadow:0 8px 20px -10px rgba(0,0,0,.5)}
+.pop div{display:flex;align-items:center;gap:.6em;padding:.25em 0}
+.tg{margin-left:auto;width:2.4em;height:1.3em;border-radius:1em;background:var(--line);position:relative;transition:.25s;flex:none}
+.tg::after{content:"";position:absolute;top:.15em;left:.15em;width:1em;height:1em;border-radius:50%;background:#fff;transition:.25s}
+.tg.on{background:var(--tl)}.tg.on::after{left:1.25em}
+.cursor{position:absolute;left:0;top:0;width:1.6em;height:1.6em;z-index:9;pointer-events:none;transition:transform .7s cubic-bezier(.5,0,.2,1);transform:translate(60cqw,40cqw)}
+.cursor svg{width:100%;height:100%;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+.cursor::before{content:"";position:absolute;left:-.9em;top:-.9em;width:2em;height:2em;border-radius:50%;border:2px solid var(--rec);opacity:0;transform:scale(.3)}
+.cursor.clk::before{animation:rip .45s ease-out}
+@keyframes rip{0%{opacity:1;transform:scale(.3)}100%{opacity:0;transform:scale(1.5)}}
+.simfoot{padding:12px 14px;border-top:1px solid var(--line);background:var(--card)}
+.cap{min-height:3.6em;font-size:15.5px;line-height:1.7}
+.cap b{font-family:var(--mono);color:var(--rec);margin-right:8px}
+.ctl{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.dots{display:flex;gap:5px;flex:1;min-width:120px}
+.dots button{flex:1;height:8px;border:0;border-radius:4px;background:var(--scr2);padding:0}
+.dots button.done{background:var(--tl)}.dots button.now{background:var(--rec)}
+
+/* chat sim */
+.chat{padding:16px;display:flex;flex-direction:column;gap:10px;min-height:340px}
+.msg{max-width:86%;padding:9px 13px;border-radius:14px;font-size:14.5px;line-height:1.7;transition:opacity .4s,transform .4s}
+.msg.u{align-self:flex-end;background:var(--ink);color:var(--bg);border-bottom-right-radius:4px}
+.msg.a{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg.tool{align-self:flex-start;background:var(--tl-soft);border:1px solid var(--tl);font-size:13px;width:min(86%,360px)}
+.msg.tool .mono{color:var(--tl);font-weight:700}
+.gb{height:6px;border-radius:3px;background:var(--scr);margin-top:7px;overflow:hidden}
+.gb i{display:block;height:100%;background:var(--tl);width:100%}
+[data-seq].hide{opacity:0;transform:translateY(8px)}
+.vid{align-self:flex-start;width:min(86%,250px)}
+.vid .scene{aspect-ratio:9/16;border-radius:12px;max-height:300px;margin:0}
+.vmeta{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.chip{font-size:11.5px;border:1px solid var(--line);border-radius:20px;padding:1px 9px;background:var(--card);color:var(--sub)}
+
+/* scene */
+.scene{position:relative;overflow:hidden;background:linear-gradient(#ffd08a 0%,#f79a6a 38%,#e8705a 52%,#1d5f86 52.2%,#0e3d5e 100%)}
+.scene .sun{position:absolute;left:50%;top:40%;width:22%;aspect-ratio:1;border-radius:50%;background:#fff3c4;transform:translate(-50%,-50%);box-shadow:0 0 40px 12px rgba(255,240,190,.6);animation:sun 6s ease-in-out infinite alternate}
+.scene .wv{position:absolute;left:-20%;right:-20%;top:52%;bottom:0;background:repeating-linear-gradient(180deg,rgba(255,255,255,.16) 0 2px,transparent 2px 14px);animation:wv 3s linear infinite}
+.scene .boat{position:absolute;left:0;top:50%;width:18%;aspect-ratio:1.1;transform:translate(-120%,-78%);animation:boat 9s linear infinite}
+.scene .boat::before{content:"";position:absolute;left:40%;top:0;width:45%;height:68%;background:#fff;clip-path:polygon(0 0,100% 100%,0 100%)}
+.scene .boat::after{content:"";position:absolute;left:5%;right:5%;bottom:8%;height:22%;background:#2b1d1a;clip-path:polygon(0 0,100% 0,82% 100%,18% 100%)}
+.scene .tc{position:absolute;left:8px;bottom:8px;font-family:var(--mono);font-size:10px;color:#fff;background:rgba(0,0,0,.45);padding:0 5px;border-radius:3px}
+.scene .pb{position:absolute;left:0;bottom:0;height:3px;background:var(--rec);animation:pb 8s linear infinite}
+@keyframes sun{to{top:34%}}
+@keyframes wv{to{transform:translateY(14px)}}
+@keyframes boat{to{transform:translate(680%,-78%)}}
+@keyframes pb{from{width:0}to{width:100%}}
+
+/* builder */
+.bld{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.bld label{font-size:13px;color:var(--sub);display:block}
+.bld input[type=text],.bld select{width:100%;font:inherit;font-size:15px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--scr);color:var(--ink)}
+.bld .wide{grid-column:1/-1}
+.ckl{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink)!important}
+
+/* table + bars */
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:620px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--sub);font-weight:700}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.hb{height:10px;background:var(--scr2);border-radius:5px;min-width:110px;overflow:hidden}
+.hb i{display:block;height:100%;background:var(--rec);border-radius:5px}
+.inview .hb i{animation:grow 1.1s cubic-bezier(.2,.7,.2,1) both}
+@keyframes grow{from{width:0}}
+
+/* edit tabs */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:5px 14px;font-size:14px;font-weight:700}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ep{display:none;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;align-items:start}
+.ep.on{display:grid}
+@media(max-width:720px){.ep.on{grid-template-columns:1fr}}
+.viz{background:#0c151b;border-radius:12px;aspect-ratio:16/10;position:relative;overflow:hidden;display:grid;place-items:center;color:#fff}
+.viz .lab{position:absolute;top:10px;left:12px;font-family:var(--mono);font-size:11px;background:rgba(255,255,255,.14);padding:1px 8px;border-radius:4px;z-index:3}
+.viz .lab.r{left:auto;right:12px}
+.ep h3{margin-top:0}
+.spec{font-size:13.5px;color:var(--sub);margin:8px 0 0;padding-left:1.2em}
+.rf{width:86%;height:48%;animation:rf 6s ease-in-out infinite;border-radius:6px;outline:2px dashed rgba(255,255,255,.55);outline-offset:3px}
+@keyframes rf{0%,22%{width:86%;height:48%}45%,75%{width:27%;height:86%}100%{width:86%;height:48%}}
+.cmpw{position:absolute;inset:0}
+.cmpw .scene{position:absolute;inset:0}
+.cmpw .lo{filter:blur(2.2px) saturate(.8) contrast(.9)}
+.cmpw .hi{clip-path:inset(0 0 0 var(--x,50%))}
+.cmpw .bar2{position:absolute;top:0;bottom:0;left:var(--x,50%);width:2px;background:#fff;z-index:2}
+.cmpw input{position:absolute;inset:auto 10% 10px 10%;width:80%;z-index:4;accent-color:var(--rec)}
+.nite{position:absolute;inset:0;background:linear-gradient(#0b1030 0%,#27306b 52%,#06142a 52.2%,#020814 100%);mix-blend-mode:multiply;animation:nite 6s ease-in-out infinite}
+@keyframes nite{0%,25%{opacity:0}50%,80%{opacity:.92}100%{opacity:0}}
+.say{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:#fff;color:#111;font-size:12.5px;padding:3px 12px;border-radius:14px;white-space:nowrap;z-index:3}
+.trk{width:86%}
+.trk .rl{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;opacity:.7;margin-bottom:5px}
+.trk .ln{display:flex;height:44px;gap:3px}
+.trk .c1{flex:0 0 46%;border-radius:5px;overflow:hidden}.trk .c1 .scene{height:100%}
+.trk .c2{flex:0 0 0;border-radius:5px;background:repeating-linear-gradient(45deg,#1c7480 0 8px,#2a8f9c 8px 16px);animation:ext 5s ease-in-out infinite;overflow:hidden;font-size:11px;display:grid;place-items:center;white-space:nowrap}
+@keyframes ext{0%,15%{flex-basis:0}55%,85%{flex-basis:46%}100%{flex-basis:0}}
+.wav{display:flex;gap:4px;align-items:center;height:70px}
+.wav i{width:6px;border-radius:3px;background:var(--mark);animation:wav 1s ease-in-out infinite alternate}
+@keyframes wav{from{height:10px}to{height:64px}}
+.lang{position:absolute;bottom:14px;left:0;right:0;text-align:center;font-weight:700;font-size:15px}
+.ck{position:absolute;inset:0;background:repeating-conic-gradient(#d7d7d7 0 25%,#fff 0 50%) 0 0/22px 22px;clip-path:inset(0 0 0 100%);animation:ck 6s ease-in-out infinite}
+.ck .boat{position:absolute;left:0;top:50%;width:18%;aspect-ratio:1.1;animation:boat 9s linear infinite}
+@keyframes ck{0%,20%{clip-path:inset(0 0 0 100%)}50%,82%{clip-path:inset(0 0 0 0)}100%{clip-path:inset(0 0 0 100%)}}
+
+/* nle timeline */
+.nle{background:#0c151b;border-radius:12px;padding:16px 14px;color:#fff;position:relative;overflow:hidden}
+.nle .tr{display:flex;align-items:center;gap:8px;margin:6px 0}
+.nle .tr>span{flex:0 0 46px;font-family:var(--mono);font-size:10px;opacity:.65}
+.nle .lane{flex:1;height:34px;position:relative;background:rgba(255,255,255,.06);border-radius:5px;overflow:hidden}
+.clip{position:absolute;top:3px;bottom:3px;border-radius:4px;font-size:10.5px;padding:0 6px;display:flex;align-items:center;white-space:nowrap;overflow:hidden}
+.k1{background:#c8553d;left:0;width:26%;animation:k1 7s ease-in-out infinite}
+.k2{background:#d98a3d;left:37%;width:24%;animation:k2 7s ease-in-out infinite}
+.k3{background:#b0457a;left:72%;width:26%;animation:k3 7s ease-in-out infinite}
+@keyframes k1{0%,15%{width:30%}40%,100%{width:26%}}
+@keyframes k2{0%,15%{left:37%}40%,100%{left:26.6%}}
+@keyframes k3{0%,15%{left:72%}40%,100%{left:51.2%}}
+.sub1{background:var(--mark);color:#111;left:3%;width:20%;animation:pop 7s ease-in-out infinite}
+.sub2{background:var(--mark);color:#111;left:29%;width:18%;animation:pop 7s ease-in-out infinite .25s}
+.sub3{background:var(--mark);color:#111;left:54%;width:20%;animation:pop 7s ease-in-out infinite .5s}
+@keyframes pop{0%,42%{opacity:0;transform:scaleX(.2)}55%,100%{opacity:1;transform:none}}
+.bgm{left:0;width:77.5%;background:repeating-linear-gradient(90deg,#2a8f9c 0 3px,#17545c 3px 6px);animation:bgm 7s ease-in-out infinite}
+@keyframes bgm{0%,58%{opacity:0}70%,100%{opacity:1}}
+.ph{position:absolute;top:10px;bottom:10px;left:68px;width:2px;background:var(--rec);animation:ph 7s linear infinite}
+@keyframes ph{from{left:68px}to{left:calc(68px + (100% - 82px)*.775)}}
+.term{background:#0c151b;color:#dfe7e4;border-radius:12px;padding:14px 16px;font-family:var(--mono);font-size:12.5px;line-height:1.8;min-height:215px}
+.term .p{color:var(--mark)} .term .g{color:#7fd6a0} .term .d{opacity:.6}
+.term div{transition:opacity .3s}
+
+/* steps list */
+.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.steps li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px 12px 50px;position:relative}
+.steps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);font-family:var(--mono);font-size:13px;display:grid;place-items:center;font-weight:700}
+.save{display:flex;gap:0;flex-wrap:wrap;margin-top:8px}
+.save .node{flex:1 1 170px}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 16px;margin-bottom:8px}
+summary{cursor:pointer;font-weight:700;padding:12px 0;list-style-position:outside}
+details p{padding:0 0 14px;color:var(--sub);font-size:15px}
+.src{font-size:13.5px;color:var(--sub);padding-left:1.2em}
+.src li{margin-bottom:4px}
+footer{padding:26px 0 60px;border-top:1px solid var(--line);font-size:13px;color:var(--sub)}
+@media(max-width:560px){
+  .arr{flex:0 0 100%;height:26px}.arr::before{left:50%;right:auto;top:2px;width:2px;height:16px;background:var(--sub);animation:none}
+  .arr::after{right:auto;left:calc(50% - 5px);top:16px;border:6px solid transparent;border-top-color:var(--sub)}
+  .arr i{left:calc(50% - 4px);top:0;animation-name:runv}
+  .node{flex-basis:100%}
+  .tl a{font-size:10.5px}
+}
+@keyframes runv{0%{transform:translateY(0);opacity:0}20%{opacity:1}80%{opacity:1}100%{transform:translateY(18px);opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<nav class="tl" aria-label="目次">
+  <div class="wrap">
+    <ol id="tl">
+      <li><a href="#overview">全体像</a></li>
+      <li><a href="#prep">準備</a></li>
+      <li><a href="#connect">接続</a></li>
+      <li><a href="#generate">生成</a></li>
+      <li><a href="#edit">編集</a></li>
+      <li><a href="#finish">結合</a></li>
+      <li><a href="#credits">節約</a></li>
+      <li><a href="#help">対処</a></li>
+    </ol>
+    <div class="head" id="head"></div>
+  </div>
+</nav>
+
+<header class="hero" id="overview-top">
+  <div class="wrap">
+    <p style="font-size:14px;margin-bottom:14px;padding:8px 14px;background:var(--card);border:1px solid var(--line);border-radius:8px;display:inline-block">© 著作権はレオに属します。　レオのアカウントは<a href="https://www.threads.com/@nft_web3_reo" style="font-weight:700">こちら（Threads @nft_web3_reo）</a></p>
+    <div class="eyebrow">2026年11月14日時点の情報</div>
+    <h1>Claude と Higgsfield をつないで、動画を作って整えるまで</h1>
+    <p class="lead">接続は数分で完了。あとは Claude に日本語で頼むだけで、動画の生成から縦型への変換、高画質化、吹き替えまで同じチャットの中で進みます。このページを上から順に真似すれば、初めてでも1本仕上がる構成。</p>
+  </div>
+</header>
+
+<section id="overview">
+  <div class="wrap">
+    <div class="sh"><span class="no">全体像</span><h2>何がどうつながるのか</h2></div>
+    <p class="sd">MCP は、Claude が外部サービスの機能を道具として使うための共通規格。Higgsfield が公式の MCP サーバーを用意しているので、URL を1つ登録するだけでつながります。</p>
+    <div class="flow" aria-label="指示が流れる順番">
+      <div class="node u"><b>あなた</b><small>作りたい動画を日本語で伝える</small></div>
+      <div class="arr" aria-hidden="true"><i></i></div>
+      <div class="node c"><b>Claude</b><small>内容を整理し、モデルと設定を選ぶ</small></div>
+      <div class="arr" aria-hidden="true"><i></i></div>
+      <div class="node"><b>MCP コネクタ</b><small>Claude と Higgsfield をつなぐ窓口</small></div>
+      <div class="arr" aria-hidden="true"><i></i></div>
+      <div class="node h"><b>Higgsfield</b><small>動画を生成・編集し、Assets に保存</small></div>
+      <div class="arr" aria-hidden="true"><i></i></div>
+      <div class="node v"><b>完成動画</b><small>チャットに表示。ダウンロードも可能</small></div>
+    </div>
+    <p class="note">このページの操作画面は説明用に描いた再現図です。実際の表示は時期や端末で少し異なる場合があります。</p>
+  </div>
+</section>
+
+<section id="prep">
+  <div class="wrap">
+    <div class="sh"><span class="no">準備</span><h2>始める前にそろえる4つ</h2></div>
+    <p class="sd">そろったものにチェックを入れてください。チェックはこのブラウザに保存されます。</p>
+    <div class="chk" id="chk">
+      <label><input type="checkbox" id="c1"><span>Claude のアカウント<small>無料プランでも追加できるカスタムコネクタは1つ。ほかのコネクタと併用するなら Pro 以上。</small></span></label>
+      <label><input type="checkbox" id="c2"><span>Higgsfield のアカウントと有料プラン<small>Higgsfield のヘルプセンターでは、MCP の利用に有効な有料サブスクリプションが必要と案内されています。API キーは不要。</small></span></label>
+      <label><input type="checkbox" id="c3"><span>Higgsfield のクレジット残高<small>MCP 経由の生成は、プランを問わず毎回クレジットを消費します。</small></span></label>
+      <label><input type="checkbox" id="c4"><span>パソコンのブラウザ、または Claude デスクトップアプリ<small>コネクタの新規追加はここから。追加後はスマホアプリでも使えます。</small></span></label>
+    </div>
+    <div class="meter"><i id="meter"></i></div>
+    <div class="meter-t" id="meterT">0 / 4 完了</div>
+  </div>
+</section>
+
+<section id="connect">
+  <div class="wrap">
+    <div class="sh"><span class="no">STEP 1</span><h2>Claude に Higgsfield を接続する</h2></div>
+    <p class="sd">まず下の URL をコピー。あとは再現画面のカーソルと同じ場所を順番に押していくだけ。画面は自動で進み、ボタンで前後に動かせます。</p>
+    <div class="cp"><pre id="url">https://mcp.higgsfield.ai/mcp</pre><button type="button" data-copy="url">コピー</button></div>
+
+    <div class="win" id="sim1">
+      <div class="bar"><u></u><u></u><u></u><span id="sim1url">claude.ai</span><em>再現図</em></div>
+      <div class="stage">
+        <div class="frame on">
+          <div class="app">
+            <aside class="sb"><b class="logo">Claude</b><span class="it">＋ 新規チャット</span><span class="it">チャット</span><span class="it">プロジェクト</span><span class="it" id="t-cust">カスタマイズ</span></aside>
+            <main class="mn center"><p class="hello">今日は何を作りますか？</p><div class="inp">メッセージを入力…</div></main>
+          </div>
+        </div>
+        <div class="frame">
+          <div class="app">
+            <aside class="sb"><b class="logo">カスタマイズ</b><span class="it">スキル</span><span class="it act">コネクタ</span></aside>
+            <main class="mn">
+              <div class="mh"><b>コネクタ</b><span class="pls" id="t-plus">＋</span></div>
+              <div class="row"><i class="ic"></i>カレンダー<small>接続済み</small></div>
+              <div class="row"><i class="ic"></i>メール<small>接続済み</small></div>
+              <div class="row"><i class="ic"></i>ドライブ<small>未接続</small></div>
+              <div class="menu" id="menu"><span>コネクタを参照</span><span id="t-addc">カスタムコネクタを追加</span></div>
+            </main>
+          </div>
+        </div>
+        <div class="frame">
+          <div class="app">
+            <aside class="sb"><b class="logo">カスタマイズ</b><span class="it">スキル</span><span class="it act">コネクタ</span></aside>
+            <main class="mn"><div class="mh"><b>コネクタ</b><span class="pls">＋</span></div><div class="row"><i class="ic"></i>カレンダー</div><div class="row"><i class="ic"></i>メール</div></main>
+          </div>
+          <div class="dim"><div class="dlg">
+            <h4>カスタムコネクタを追加</h4>
+            <div class="fl">名前</div><div class="fi" id="ty-name"></div>
+            <div class="fl">リモート MCP サーバー URL</div><div class="fi" id="ty-url"></div>
+            <div class="dbt"><span>キャンセル</span><span class="go" id="t-add">追加</span></div>
+          </div></div>
+        </div>
+        <div class="frame">
+          <div class="app">
+            <aside class="sb"><b class="logo">カスタマイズ</b><span class="it">スキル</span><span class="it act">コネクタ</span></aside>
+            <main class="mn">
+              <div class="mh"><b>コネクタ</b><span class="pls">＋</span></div>
+              <div class="row new"><i class="ic hf"></i>Higgsfield<span class="sbtn" id="t-conn">接続</span></div>
+              <div class="row"><i class="ic"></i>カレンダー<small>接続済み</small></div>
+              <div class="row"><i class="ic"></i>メール<small>接続済み</small></div>
+            </main>
+          </div>
+        </div>
+        <div class="frame">
+          <div class="auth"><div class="dlg">
+            <h4>Higgsfield にサインイン</h4>
+            <div class="acct"><i></i>あなたの Higgsfield アカウント</div>
+            <ul class="perm"><li>Claude から画像・動画・音声を生成</li><li>クレジット残高と生成履歴の参照</li></ul>
+            <span class="allow" id="t-allow">許可する</span>
+          </div></div>
+        </div>
+        <div class="frame">
+          <div class="app">
+            <aside class="sb"><b class="logo">Claude</b><span class="it act">＋ 新規チャット</span><span class="it">チャット</span><span class="it">プロジェクト</span><span class="it">カスタマイズ</span></aside>
+            <main class="mn center">
+              <div class="row new"><i class="ic hf"></i>Higgsfield<span class="ok">✓ 接続済み</span></div>
+              <div class="pop"><div><b>ツール</b></div><div><i class="ic hf" style="width:1.3em;height:1.3em;border-radius:.3em;display:block"></i>Higgsfield<span class="tg" id="t-tog"></span></div></div>
+              <div class="inp">メッセージを入力…</div>
+            </main>
+          </div>
+        </div>
+        <div class="cursor" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 2l15 9-7 1.5L9 20z" fill="#fff" stroke="#111" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+      </div>
+      <div class="simfoot">
+        <p class="cap" id="cap1" aria-live="polite"></p>
+        <div class="ctl">
+          <button class="btn" type="button" id="prev1">◀ 戻る</button>
+          <button class="btn pri" type="button" id="play1">▶ 再生</button>
+          <button class="btn" type="button" id="next1">次へ ▶</button>
+          <div class="dots" id="dots1"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip"><b>メニュー名が見つからないとき</b>　＜カスタマイズ＞が無い場合は ＜設定＞ → ＜コネクタ＞ から同じ画面へ。英語表示なら Customize → Connectors → Add custom connector。</div>
+    <div class="tip"><b>許可設定の選び方</b>　コネクタの詳細でツールの許可を＜常に許可＞にすると確認なしで生成が進みます。クレジットを使う操作なので、慣れるまでは毎回確認のままが安心。</div>
+  </div>
+</section>
+
+<section id="generate">
+  <div class="wrap">
+    <div class="sh"><span class="no">STEP 2</span><h2>チャットで動画を生成する</h2></div>
+    <p class="sd">新しいチャットを開き、作りたい動画を文章で送信。比率・秒数・雰囲気の3点を書くと狙いどおりになりやすい。下は実際のやり取りの流れを再現したもの。</p>
+    <div class="grid2">
+      <div class="win">
+        <div class="bar"><u></u><u></u><u></u><span>Claude チャット</span><em>再現図</em></div>
+        <div class="chat" id="seqChat">
+          <div class="msg u" data-seq data-wait="300">朝の海をヨットが進む動画を作って。9:16、8秒、シネマ風。生成前に消費クレジットを教えてください。</div>
+          <div class="msg a" data-seq data-wait="1300">Seedance 2.5 で 9:16・8秒・720p の設定にします。見積りを先に確認しますね。</div>
+          <div class="msg tool" data-seq data-wait="1100"><span class="mono">Higgsfield</span>　費用を見積り中（生成はまだ行いません）</div>
+          <div class="msg a" data-seq data-wait="1300">この設定で必要なクレジット数はこちらです。進めてよければ「OK」と返してください。</div>
+          <div class="msg u" data-seq data-wait="1200">OK</div>
+          <div class="msg tool" data-seq data-wait="900" data-bar><span class="mono">Higgsfield</span>　動画を生成中<div class="gb"><i></i></div></div>
+          <div class="vid" data-seq data-wait="3200">
+            <div class="scene"><i class="sun"></i><i class="wv"></i><i class="boat"></i><span class="tc">0:08 ・ 9:16</span><i class="pb"></i></div>
+            <div class="vmeta"><span class="chip">ダウンロード</span><span class="chip">Higgsfield で開く</span></div>
+          </div>
+        </div>
+        <div class="simfoot"><div class="ctl"><button class="btn pri" type="button" data-replay="seqChat">▶ 最初から再生</button><span class="meter-t">完成した動画は Higgsfield の Assets にも保存されます</span></div></div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h3 style="margin-top:0">指示文メーカー</h3>
+          <div class="bld">
+            <div class="wide"><label for="b-sub">何を映すか</label><input type="text" id="b-sub" value="朝の海をゆっくり進むヨット"></div>
+            <div><label for="b-ar">比率</label><select id="b-ar"><option value="9:16">9:16（リール・TikTok）</option><option value="16:9">16:9（YouTube）</option><option value="1:1">1:1（フィード）</option></select></div>
+            <div><label for="b-du">秒数</label><select id="b-du"><option>5</option><option selected>8</option><option>10</option><option>15</option></select></div>
+            <div><label for="b-st">雰囲気</label><select id="b-st"><option>シネマ風</option><option>Vlog風の手持ちカメラ</option><option>商品広告風</option><option>アニメ調</option></select></div>
+            <div><label for="b-au">音</label><select id="b-au"><option value="環境音つき">環境音つき</option><option value="音声なし">音声なし</option></select></div>
+            <label class="ckl wide" for="b-co"><input type="checkbox" id="b-co" checked>生成前にクレジットの見積りを出してもらう</label>
+          </div>
+          <div class="cp"><pre class="jp" id="b-out"></pre><button type="button" data-copy="b-out">コピー</button></div>
+        </div>
+        <div class="tip"><b>手元の画像を使いたいとき</b>　チャットに添付した画像は Higgsfield 側に届きません。「Higgsfield のアップロード画面を開いて」と頼むか、画像の URL を貼って取り込んでもらう方法が確実。</div>
+      </div>
+    </div>
+
+    <h3>主な動画モデルと作れる長さ</h3>
+    <div class="tw" id="models">
+      <table>
+        <thead><tr><th>モデル</th><th>向いている用途</th><th>解像度</th><th>秒数</th><th>最大秒数</th></tr></thead>
+        <tbody>
+          <tr><td><b>Seedance 2.5</b></td><td>迷ったらこれ。文章から生成、参照画像、動画の編集と延長</td><td class="n">480p〜4K</td><td class="n">4〜30</td><td><div class="hb"><i style="width:100%"></i></div></td></tr>
+          <tr><td><b>Kling 4.0</b></td><td>キーフレーム指定、参照から生成、動画編集</td><td class="n">720p / 1080p</td><td class="n">3〜30</td><td><div class="hb"><i style="width:100%"></i></div></td></tr>
+          <tr><td><b>Cinema Studio 4.0</b></td><td>カメラ、レンズ、照明、ジャンルまで指定する映画調</td><td class="n">480p〜1080p</td><td class="n">4〜30</td><td><div class="hb"><i style="width:100%"></i></div></td></tr>
+          <tr><td><b>Kling v3.0</b></td><td>複数カットの構成、音声つき</td><td class="n">標準 / Pro / 4K</td><td class="n">3〜15</td><td><div class="hb"><i style="width:50%"></i></div></td></tr>
+          <tr><td><b>MiniMax H3</b></td><td>最初と最後のコマを決めて作る 2K 映像</td><td class="n">2K</td><td class="n">4〜15</td><td><div class="hb"><i style="width:50%"></i></div></td></tr>
+          <tr><td><b>Marketing Studio</b></td><td>商品広告、UGC 風の縦動画</td><td class="n">480p〜1080p</td><td class="n">12〜15</td><td><div class="hb"><i style="width:50%"></i></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">接続中のコネクタが返したモデル一覧からの抜粋。モデルは頻繁に入れ替わるので、最新は Claude に「いま使える動画モデルを一覧にして」と聞くのが早道。</p>
+  </div>
+</section>
+
+<section id="edit">
+  <div class="wrap">
+    <div class="sh"><span class="no">STEP 3</span><h2>できた動画を Claude で編集する</h2></div>
+    <p class="sd">生成した動画と同じチャットで続けて頼めば、Claude がその動画を指定して加工を実行。タブを切り替えると、加工ごとの動きと頼み方が確認できます。</p>
+    <div class="tabs" role="tablist" id="etabs">
+      <button role="tab" aria-selected="true" data-p="e1">縦横の変換</button>
+      <button role="tab" aria-selected="false" data-p="e2">高画質化</button>
+      <button role="tab" aria-selected="false" data-p="e3">中身の描き換え</button>
+      <button role="tab" aria-selected="false" data-p="e4">延長</button>
+      <button role="tab" aria-selected="false" data-p="e5">吹き替え</button>
+      <button role="tab" aria-selected="false" data-p="e6">背景の削除</button>
+    </div>
+
+    <div class="ep on" id="e1">
+      <div class="viz"><span class="lab">16:9 ⇄ 9:16</span><div class="scene rf"><i class="sun"></i><i class="wv"></i><i class="boat"></i></div></div>
+      <div><h3>縦横の変換（リフレーム）</h3><p>横長の動画を縦長へ、あるいはその逆へ。切り抜くのではなく、足りない上下左右を AI が描き足す方式。</p>
+        <div class="cp"><pre class="jp" id="p1">さっきの動画を 9:16 の縦型にリフレームして。</pre><button type="button" data-copy="p1">コピー</button></div>
+        <ul class="spec"><li>選べる比率は 16:9、9:16、4:3、3:4、1:1、21:9</li><li>元動画は最長60秒まで。15秒を超える場合は出力解像度の指定が必要</li></ul></div>
+    </div>
+    <div class="ep" id="e2">
+      <div class="viz"><span class="lab">変換前</span><span class="lab r">変換後</span><div class="cmpw" id="cmp"><div class="scene lo"><i class="sun"></i><i class="wv"></i><i class="boat"></i></div><div class="scene hi"><i class="sun"></i><i class="wv"></i><i class="boat"></i></div><i class="bar2"></i><input type="range" id="cmpR" min="5" max="95" value="50" aria-label="変換前後の境目を動かす"></div></div>
+      <div><h3>高画質化（アップスケール）</h3><p>720p で作った動画を、あとから 1080p、2K、4K へ引き上げる加工。スライダーを動かすと前後の違いをイメージできます。</p>
+        <div class="cp"><pre class="jp" id="p2">さっきの動画を 4K にアップスケールして。</pre><button type="button" data-copy="p2">コピー</button></div>
+        <ul class="spec"><li>方式は2種類。ByteDance は 1080p / 2K / 4K、Topaz は 1080p / 2160p</li><li>ByteDance 方式でフレームレートを 30fps より上にすると消費が2倍</li></ul></div>
+    </div>
+    <div class="ep" id="e3">
+      <div class="viz"><div class="scene" style="position:absolute;inset:0"><i class="sun"></i><i class="wv"></i><i class="boat"></i><i class="nite"></i></div><span class="say">「時間帯を夜に変えて」</span></div>
+      <div><h3>中身の描き換え（動画編集モード）</h3><p>動きや構図はそのままに、時間帯、色、小物、服装などを文章で差し替える加工。</p>
+        <div class="cp"><pre class="jp" id="p3">さっきの動画を、構図と動きはそのままで夜のシーンに編集して。</pre><button type="button" data-copy="p3">コピー</button></div>
+        <ul class="spec"><li>Seedance 2.5、Kling 4.0、Kling 3.0 Omni Edit などが対応</li><li>Seedance 2.5 の編集は元動画の長さで課金</li></ul></div>
+    </div>
+    <div class="ep" id="e4">
+      <div class="viz"><div class="trk"><div class="rl"><span>0s</span><span>8s</span><span>16s</span></div><div class="ln"><div class="c1"><div class="scene"><i class="sun"></i><i class="wv"></i></div></div><div class="c2">＋ 続きを生成</div></div></div></div>
+      <div><h3>延長</h3><p>終わりの続き、または冒頭より前の場面を生成して1本を長くする加工。</p>
+        <div class="cp"><pre class="jp" id="p4">さっきの動画の続きを8秒ぶん延長して。ヨットがそのまま沖へ進む流れで。</pre><button type="button" data-copy="p4">コピー</button></div>
+        <ul class="spec"><li>Seedance 2.5 の延長モードは前方向と後ろ方向の両方に対応</li></ul></div>
+    </div>
+    <div class="ep" id="e5">
+      <div class="viz"><div class="wav" id="wav"></div><div class="lang" id="lang">日本語</div></div>
+      <div><h3>吹き替えと声の変更</h3><p>話している動画の音声を別の言語へ。声色だけを別の声に入れ替える加工もあり。</p>
+        <div class="cp"><pre class="jp" id="p5">さっきの動画を英語に吹き替えて。</pre><button type="button" data-copy="p5">コピー</button></div>
+        <ul class="spec"><li>吹き替え先は日本語、英語、中国語、韓国語、スペイン語、フランス語、ドイツ語など18言語</li><li>音声に口の動きを合わせるリップシンクも用意</li></ul></div>
+    </div>
+    <div class="ep" id="e6">
+      <div class="viz"><div class="scene" style="position:absolute;inset:0"><i class="sun"></i><i class="wv"></i><i class="boat"></i></div><div class="ck"><i class="boat scene-boat"></i></div><span class="lab">背景あり → 透過</span></div>
+      <div><h3>背景の削除</h3><p>被写体だけを残して背景を取り除く加工。別の映像に重ねる素材づくりに便利。</p>
+        <div class="cp"><pre class="jp" id="p6">さっきの動画の背景を削除して。</pre><button type="button" data-copy="p6">コピー</button></div>
+        <ul class="spec"><li>チラつきを抑えるデフリッカーも同じ流れで依頼可能</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section id="finish">
+  <div class="wrap">
+    <div class="sh"><span class="no">STEP 4</span><h2>カット、結合、テロップで1本にまとめる</h2></div>
+    <p class="sd">複数クリップをつなぐ、不要な部分を切る、字幕を焼き込む、BGM を敷く。こうした仕上げは Higgsfield コネクタの担当外。パソコンで動く Claude Code に ffmpeg を操作してもらう方法が確実です。</p>
+    <div class="grid2">
+      <div>
+        <div class="nle" aria-label="クリップが結合され、字幕とBGMが乗る様子">
+          <div class="tr"><span>映像</span><div class="lane"><div class="clip k1">clip1</div><div class="clip k2">clip2</div><div class="clip k3">clip3</div></div></div>
+          <div class="tr"><span>字幕</span><div class="lane"><div class="clip sub1">朝の海へ</div><div class="clip sub2">風を読む</div><div class="clip sub3">沖をめざす</div></div></div>
+          <div class="tr"><span>BGM</span><div class="lane"><div class="clip bgm"></div></div></div>
+          <i class="ph"></i>
+        </div>
+        <ol class="steps" style="margin-top:14px">
+          <li>Higgsfield の Assets から動画をダウンロードし、作業用フォルダへまとめる</li>
+          <li>そのフォルダでターミナルを開き、Claude Code を起動</li>
+          <li>つなぐ順番、切る位置、字幕の文言を日本語で伝える</li>
+          <li>書き出されたファイルを再生して確認。直したい点はそのまま追加で依頼</li>
+        </ol>
+      </div>
+      <div>
+        <div class="term" id="seqTerm">
+          <div data-seq data-wait="300"><span class="p">$</span> claude</div>
+          <div data-seq data-wait="900"><span class="p">＞</span> clip1〜3 を順番につないで。各クリップの冒頭0.5秒はカット。字幕は subs.txt の内容を下中央に焼き込み、bgm.mp3 を小さめに敷いて、9:16 の mp4 で書き出して。</div>
+          <div data-seq data-wait="1400" class="d">ffmpeg で3本をトリミングして結合しています…</div>
+          <div data-seq data-wait="1300" class="d">字幕を焼き込み、BGM を -18dB でミックスしています…</div>
+          <div data-seq data-wait="1400" class="g">✓ output/final.mp4 を書き出しました（1080×1920）</div>
+        </div>
+        <div class="ctl" style="margin-top:8px"><button class="btn" type="button" data-replay="seqTerm">▶ もう一度再生</button><span class="meter-t">再現図</span></div>
+        <h3>Claude Code からも Higgsfield を使う場合</h3>
+        <p style="font-size:15px;color:var(--sub)">下のコマンドで MCP を追加し、Claude Code 内で <code>/mcp</code> を実行してサインイン。生成から結合までターミナル1つで完結します。</p>
+        <div class="cp"><pre id="cc">claude mcp add --transport http higgsfield https://mcp.higgsfield.ai/mcp</pre><button type="button" data-copy="cc">コピー</button></div>
+        <p class="note">Higgsfield 公式は Claude Code 向けに専用 CLI（<code>npm i -g @higgsfield/cli</code> → <code>higgsfield auth login</code>）も案内しています。ffmpeg は別途インストールが必要。</p>
+      </div>
+    </div>
+    <div class="tip"><b>ターミナルを使いたくない場合</b>　Assets からダウンロードした動画を CapCut などの編集アプリに読み込む方法でも同じ仕上げが可能。字幕の文言やカット割りの案だけ Claude に作ってもらう分担もおすすめ。</div>
+  </div>
+</section>
+
+<section id="credits">
+  <div class="wrap">
+    <div class="sh"><span class="no">節約</span><h2>クレジットを無駄にしない進め方</h2></div>
+    <p class="sd">MCP 経由の生成には上限設定がありません。Web 版の Unlimited 対象モデルや無料生成も MCP では適用外。次の順番で進めると、やり直しの出費を抑えられます。</p>
+    <div class="save">
+      <div class="node"><b>1. 見積り</b><small>生成前に消費クレジットを出してもらい、OK を出してから実行</small></div>
+      <div class="arr" aria-hidden="true"><i></i></div>
+      <div class="node"><b>2. 下書き</b><small>480p・短い秒数で構図と動きを確認。Seedance 2.5 は下書きを7日以内なら本番解像度で仕上げ可能</small></div>
+      <div class="arr" aria-hidden="true"><i></i></div>
+      <div class="node"><b>3. 本番</b><small>気に入った1本だけを高解像度で生成、またはアップスケール</small></div>
+    </div>
+    <h3>最初のメッセージに添える一文</h3>
+    <div class="cp"><pre class="jp" id="p7">動画や画像を生成・編集する前に、必ず消費クレジットの見積りを出して、私が「OK」と言うまで実行しないでください。まず 480p の下書きで確認し、本番は私の指示を待ってください。</pre><button type="button" data-copy="p7">コピー</button></div>
+    <p class="note">Kling 系は音声をオフにすると消費が下がります。残高は「Higgsfield のクレジット残高を教えて」で確認可能。料金とプラン内容は変わりやすいので、契約前に Higgsfield の Pricing ページで最新を確認してください。</p>
+  </div>
+</section>
+
+<section id="help">
+  <div class="wrap">
+    <div class="sh"><span class="no">対処</span><h2>うまくいかないときの確認先</h2></div>
+    <details open><summary>Claude が文章で答えるだけで、動画を作ってくれない</summary><p>コネクタ一覧に Higgsfield があるか、チャットのツール一覧でオンになっているかを確認。改善しなければ一度切断して接続し直し、新しいチャットで試してください。</p></details>
+    <details><summary>「Authorization with the MCP server failed」と表示される</summary><p>サインインの有効期限切れ。コネクタ設定で Higgsfield を切断し、もう一度接続すれば解消します。</p></details>
+    <details><summary>添付した画像が反映されない</summary><p>チャットの添付ファイルは Higgsfield に渡りません。Higgsfield のアップロード画面を開いてもらって選び直すか、画像の直接 URL を貼ってください。</p></details>
+    <details><summary>作った動画がどこにあるか分からない</summary><p>Higgsfield サイトの Assets に保存されています。MCP 経由の生成にはその旨のタグが付くので、絞り込んで探せます。</p></details>
+    <details><summary>コネクタを追加できない</summary><p>Claude の無料プランはカスタムコネクタが1つまで。会社や学校のアカウントでは管理者の許可が必要な場合あり。スマホアプリからの新規追加は不可なので、パソコンで追加してから使ってください。</p></details>
+
+    <h3>参照した情報源</h3>
+    <ul class="src">
+      <li><a href="https://higgsfield.ai/mcp">Higgsfield MCP 公式ページ</a></li>
+      <li><a href="https://higgsfield.ai/blog/unlimited-mcp">Higgsfield 公式ブログ（Claude への接続手順）</a></li>
+      <li><a href="https://support.claude.com/ja/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp">Claude ヘルプ「リモート MCP を使用したカスタムコネクタを始める」</a></li>
+      <li><a href="https://www.blotato.com/blog/higgsfield-mcp">Blotato「Higgsfield MCP: Setup, Credits and Posting」</a></li>
+      <li><a href="https://adtestbench.com/guides/higgsfield-claude-mcp/">AdTestBench「How to connect Higgsfield to Claude」</a></li>
+      <li>モデルと編集機能の仕様は、接続中の Higgsfield コネクタが返した定義（2026年11月14日取得）</li>
+    </ul>
+  </div>
+</section>
+
+<footer><div class="wrap">Claude と Higgsfield はそれぞれの提供元の製品です。このページは非公式の手順書で、画面はすべて説明用の再現図。</div></footer>
+
+<script>
+(function(){
+var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+var $ = function(s,r){return (r||document).querySelector(s)}, $$ = function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+function wait(ms){return new Promise(function(r){setTimeout(r, RM?0:ms)})}
+
+/* copy */
+$$('[data-copy]').forEach(function(b){b.addEventListener('click',function(){
+  var el=document.getElementById(b.dataset.copy), t=el.textContent, old=b.textContent;
+  function ok(){b.textContent='コピー済み';setTimeout(function(){b.textContent=old},1400)}
+  function sel(){var r=document.createRange();r.selectNodeContents(el);var s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='選択しました';setTimeout(function(){b.textContent=old},1800)}
+  try{navigator.clipboard.writeText(t).then(ok,sel)}catch(e){sel()}
+})});
+
+/* checklist */
+var boxes=$$('#chk input');
+function meter(){var n=boxes.filter(function(b){return b.checked}).length;$('#meter').style.width=(n/boxes.length*100)+'%';$('#meterT').textContent=n+' / '+boxes.length+' 完了'+(n===boxes.length?'　準備OK。STEP 1 へ':'');}
+try{var sv=JSON.parse(localStorage.getItem('hf-chk')||'[]');boxes.forEach(function(b,i){b.checked=!!sv[i]})}catch(e){}
+boxes.forEach(function(b){b.addEventListener('change',function(){meter();try{localStorage.setItem('hf-chk',JSON.stringify(boxes.map(function(x){return x.checked})))}catch(e){}})});
+meter();
+
+/* timeline nav playhead */
+var secs=$$('section[id]'), links=$$('#tl a'), head=$('#head'), tlol=$('#tl'), tick=false;
+function place(){tick=false;var idx=0,frac=0;
+  secs.forEach(function(s,i){var r=s.getBoundingClientRect();if(r.top<=110){idx=i;frac=Math.min(1,Math.max(0,(110-r.top)/r.height))}});
+  links.forEach(function(a,i){a.classList.toggle('on',i===idx)});
+  var w=tlol.getBoundingClientRect().width;head.style.left=(20+w*(idx+frac)/secs.length)+'px';}
+addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(place)}},{passive:true});
+addEventListener('resize',place);place();
+
+/* sim 1 */
+(function(){
+  var root=$('#sim1'), stage=$('.stage',root), frames=$$('.frame',root), cur=$('.cursor',root), cap=$('#cap1'), dots=$('#dots1'), urlbar=$('#sim1url');
+  var orig=frames.map(function(f){return f.innerHTML}), i=0, run=0, playing=false, started=false;
+  function alive(id){if(id!==run)throw 0}
+  function mk(id){return {
+    q:function(s){return $(s,frames[i])},
+    sleep:function(ms){return wait(ms).then(function(){alive(id)})},
+    move:function(s){var t=$(s,frames[i]);if(!t)return Promise.resolve();var a=stage.getBoundingClientRect(),b=t.getBoundingClientRect();
+      cur.style.transform='translate('+(b.left-a.left+b.width*.55)+'px,'+(b.top-a.top+b.height*.55)+'px)';return this.sleep(780)},
+    click:function(){cur.classList.remove('clk');void cur.offsetWidth;cur.classList.add('clk');return this.sleep(380)},
+    type:async function(s,text){var el=$(s,frames[i]);el.classList.add('typing');
+      for(var k=1;k<=text.length;k++){el.innerHTML=text.slice(0,k)+'<i class="caret"></i>';if(!RM)await this.sleep(34)}
+      el.textContent=text;el.classList.remove('typing');await this.sleep(250)}
+  }}
+  var steps=[
+    {u:'claude.ai',c:'Claude を開き、左メニューの＜カスタマイズ＞をクリック。',r:async function(x){await x.move('#t-cust');await x.click();x.q('#t-cust').classList.add('hot')}},
+    {u:'claude.ai ・ カスタマイズ',c:'＜コネクタ＞の右にある＋を押し、＜カスタムコネクタを追加＞を選択。',r:async function(x){await x.move('#t-plus');await x.click();x.q('#menu').classList.add('open');await x.sleep(350);await x.move('#t-addc');x.q('#t-addc').classList.add('pick');await x.click()}},
+    {u:'claude.ai ・ カスタマイズ',c:'名前に Higgsfield、URL 欄にコピーしたアドレスを貼り付けて＜追加＞。',r:async function(x){await x.move('#ty-name');await x.type('#ty-name','Higgsfield');await x.move('#ty-url');await x.type('#ty-url','https://mcp.higgsfield.ai/mcp');await x.move('#t-add');await x.click()}},
+    {u:'claude.ai ・ カスタマイズ',c:'一覧に Higgsfield が登場。＜接続＞を押すとサインイン画面へ切り替わります。',r:async function(x){await x.move('#t-conn');await x.click()}},
+    {u:'higgsfield.ai ・ サインイン',c:'Higgsfield のアカウントでサインインし、アクセスを＜許可＞。API キーの入力は不要。',r:async function(x){await x.move('#t-allow');await x.click()}},
+    {u:'claude.ai',c:'＜接続済み＞の表示を確認。新しいチャットのツール一覧で Higgsfield がオンなら準備完了。',r:async function(x){await x.move('#t-tog');await x.click();x.q('#t-tog').classList.add('on')}}
+  ];
+  steps.forEach(function(s,k){var b=document.createElement('button');b.type='button';b.setAttribute('aria-label','手順 '+(k+1));b.addEventListener('click',function(){playing=false;go(k)});dots.appendChild(b)});
+  function ui(){$$('button',dots).forEach(function(b,k){b.className=k<i?'done':(k===i?'now':'')});
+    $('#play1').textContent=playing?'⏸ 停止':(i===steps.length-1?'↺ 最初から':'▶ 再生')}
+  async function go(n){i=(n+steps.length)%steps.length;var id=++run;
+    frames.forEach(function(f,k){f.innerHTML=orig[k];f.classList.toggle('on',k===i)});
+    cap.innerHTML='<b>'+(i+1)+' / '+steps.length+'</b>'+steps[i].c;urlbar.textContent=steps[i].u;ui();
+    try{var x=mk(id);await x.sleep(450);await steps[i].r(x);await x.sleep(1500);
+      if(playing){if(i<steps.length-1)go(i+1);else{playing=false;ui()}}
+    }catch(e){}
+  }
+  $('#prev1').addEventListener('click',function(){playing=false;go(i-1)});
+  $('#next1').addEventListener('click',function(){playing=false;go(i+1)});
+  $('#play1').addEventListener('click',function(){if(playing){playing=false;ui();return}playing=true;go(i===steps.length-1?0:i)});
+  cap.innerHTML='<b>1 / '+steps.length+'</b>'+steps[0].c;ui();
+  if('IntersectionObserver' in window && !RM){new IntersectionObserver(function(es,o){if(es[0].isIntersecting&&!started){started=true;playing=true;go(0);o.disconnect()}},{threshold:.5}).observe(root)}
+})();
+
+/* reveal sequences (chat, terminal) */
+var seqRun={};
+async function seq(id){var box=document.getElementById(id), items=$$('[data-seq]',box), my=seqRun[id]=(seqRun[id]||0)+1;
+  if(RM)return;
+  items.forEach(function(el){el.classList.add('hide');el.style.opacity=0});
+  for(var k=0;k<items.length;k++){var el=items[k];await wait(+el.dataset.wait||600);if(seqRun[id]!==my)return;
+    el.classList.remove('hide');el.style.opacity=1;
+    if(el.hasAttribute('data-bar')){var b=$('.gb i',el);b.style.transition='none';b.style.width='0';void b.offsetWidth;b.style.transition='width 3s linear';b.style.width='100%'}}
+}
+$$('[data-replay]').forEach(function(b){b.addEventListener('click',function(){seq(b.dataset.replay)})});
+if('IntersectionObserver' in window && !RM){['seqChat','seqTerm'].forEach(function(id){var el=document.getElementById(id);
+  new IntersectionObserver(function(es,o){if(es[0].isIntersecting){o.disconnect();seq(id)}},{threshold:.4}).observe(el)});
+  var m=$('#models');new IntersectionObserver(function(es,o){if(es[0].isIntersecting){m.classList.add('inview');o.disconnect()}},{threshold:.3}).observe(m)}
+
+/* prompt builder */
+function build(){var s=$('#b-sub').value.trim()||'（映したいもの）';
+  var t=s+'の動画を Higgsfield で作ってください。比率は '+$('#b-ar').value+'、長さは '+$('#b-du').value+'秒、'+$('#b-st').value+'、'+$('#b-au').value+'でお願いします。';
+  if($('#b-co').checked)t+='生成の前に消費クレジットの見積りを出して、私が OK と言ってから実行してください。';
+  $('#b-out').textContent=t}
+['b-sub','b-ar','b-du','b-st','b-au','b-co'].forEach(function(id){var e=document.getElementById(id);e.addEventListener('input',build);e.addEventListener('change',build)});build();
+
+/* edit tabs */
+$$('#etabs button').forEach(function(b){b.addEventListener('click',function(){
+  $$('#etabs button').forEach(function(x){x.setAttribute('aria-selected',x===b)});
+  $$('.ep').forEach(function(p){p.classList.toggle('on',p.id===b.dataset.p)})})});
+var cr=$('#cmpR');cr.addEventListener('input',function(){$('#cmp').style.setProperty('--x',cr.value+'%')});
+
+/* waveform + language cycle */
+var wv=$('#wav');for(var k=0;k<22;k++){var bar=document.createElement('i');bar.style.animationDuration=(0.5+((k*37)%9)/10)+'s';bar.style.animationDelay=(-(k*13%10)/10)+'s';bar.style.height=(14+(k*29)%46)+'px';wv.appendChild(bar)}
+var langs=['日本語','English','中文','한국어','Español','Français','Deutsch'],li=0;
+if(!RM)setInterval(function(){li=(li+1)%langs.length;$('#lang').textContent=langs[li]},1600);
+})();
+</script>
+</body>
+</html>
